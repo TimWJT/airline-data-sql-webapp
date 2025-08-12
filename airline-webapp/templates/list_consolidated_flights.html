@@ -1,0 +1,62 @@
+{% include 'top.html' %}
+
+<div id="content" class="container my-4">
+    <h1 class="page-title">Details of Flights (Consolidated)</h1>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+               {% if session['isadmin'] == True %}
+                <th>Delete</th>
+                <th>Flight ID</th>
+                <th>Flight Number</th>
+                <th>Departure Airport</th>
+                <th>Arrival Airport</th>
+                <th>Departure Time</th>
+                <th>Arrival Time</th>
+                <th>Aircraft</th>
+                <th>Update</th>
+               {% else %}
+                <th>Flight ID</th>
+                <th>Flight Number</th>
+                <th>Departure Airport</th>
+                <th>Arrival Airport</th>
+                <th>Departure Time</th>
+                <th>Arrival Time</th>
+                <th>Aircraft</th>
+               {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in flights %}
+            <tr class="align-items-center">
+                {% if session['isadmin'] == True %}
+                    <td> 
+                        <a href="{{ url_for('delete_flight', flightid=item.flightid) }}" class="btn btn-danger">Delete</a>
+                    </td>
+                    <form name="{{item['flightid']}}_form" class="Update" method="POST" action="{{url_for('update_flight')}}">
+                        <input type="hidden" id="flightid" name="flightid" value="{{item['flightid']}}" />
+                        <td class="align-middle">{{item['flightid']}}</td>
+                        <td><input type="text" class="form-control" id="flightnumber" name="flightnumber" value="{{item['flightnumber']}}" placeholder="{{item['flightnumber']}}"></td>
+                        <td><input type="text" class="form-control" id="departureairportid" name="departureairportid" value="{{item['departureairportid']}}" placeholder="{{item['departureairportid']}}"></td>
+                        <td><input type="text" class="form-control" id="arrivalairportid" name="arrivalairportid" value="{{item['arrivalairportid']}}" placeholder="{{item['arrivalairportid']}}"></td>
+                        <td><input type="datetime-local" class="form-control" id="departuretime" name="departuretime" value="{{item['departuretime']}}" placeholder="{{item['departuretime']}}"></td>
+                        <td><input type="datetime-local" class="form-control" id="arrivaltime" name="arrivaltime" value="{{item['arrivaltime']}}" placeholder="{{item['arrivaltime']}}"></td>
+                        <td class="align-middle">{{item['aircraftid']}}</td>
+                        <td><button class="btn btn-primary" type="submit">Update</button></td>
+                    </form>
+                {% else %}
+                    <td class="align-middle">{{item['flightid']}}</td>
+                    <td class="align-middle">{{item['flightnumber']}}</td>
+                    <td class="align-middle">{{item['departureairportid']}}</td>
+                    <td class="align-middle">{{item['arrivalairportid']}}</td>
+                    <td class="align-middle">{{item['departuretime']}}</td>
+                    <td class="align-middle">{{item['arrivaltime']}}</td>
+                    <td class="align-middle">{{item['aircraftid']}}</td>
+                {% endif %} 
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% include 'end.html' %}

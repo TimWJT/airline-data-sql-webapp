@@ -1,0 +1,66 @@
+{% include 'top.html' %}
+<script src="https://www.kryogenix.org/code/browser/sorttable/sorttable.js"></script>
+<div id="content" class="container my-4">
+    <h1 class="page-title">{{page.get('title', 'Flights')}}</h1>
+    {% if page.title == "Flights Search Results" %}
+        <!-- If title is "Flights Search Results", enable table sorting -->
+        <table class="table table-striped sortable">
+    {% else %}
+        <!-- Regular table without sorting -->
+        <table class="table table-striped">
+    {% endif %}
+
+        <thead>
+            <tr>
+               {% if session['isadmin'] == True %}
+                <th>Delete</th>
+                <th>Flight ID</th>
+                <th>Flight Number</th>
+                <th>Departure Airport</th>
+                <th>Arrival Airport</th>
+                <th>Departure Time</th>
+                <th>Arrival Time</th>
+                <th>Aircraft ID</th>
+                <th>Update</th>
+               {% else %}
+                <th>Flight ID</th>
+                <th>Flight Number</th>
+                <th>Departure Airport</th>
+                <th>Arrival Airport</th>
+                <th>Departure Time</th>
+                <th>Arrival Time</th>
+                <th>Aircraft ID</th>
+               {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in flights %}
+            <tr class="align-items-center">
+                {% if session['isadmin'] == True %}
+                    <td> 
+                        <a href="{{ url_for('delete_flight', flightid=item.flightid) }}" class="btn btn-danger">Delete</a>
+                    </td>
+                    <td class="align-middle">{{item['flightid']}}</td>
+                    <td class="align-middle">{{item['flightnumber']}}</td>
+                    <td class="align-middle">{{item['departureairportid']}}</td>
+                    <td class="align-middle">{{item['arrivalairportid']}}</td>
+                    <td class="align-middle">{{item['departuretime']}}</td>
+                    <td class="align-middle">{{item['arrivaltime']}}</td>
+                    <td class="align-middle">{{item['aircraftid']}}</td>
+                    <td><a class="btn btn-primary" href="{{ url_for('edit_flight', flightid=item.flightid) }}">Edit</a></td>
+                {% else %}
+                    <td class="align-middle">{{item['flightid']}}</td>
+                    <td class="align-middle">{{item['flightnumber']}}</td>
+                    <td class="align-middle">{{item['departureairportid']}}</td>
+                    <td class="align-middle">{{item['arrivalairportid']}}</td>
+                    <td class="align-middle">{{item['departuretime']}}</td>
+                    <td class="align-middle">{{item['arrivaltime']}}</td>
+                    <td class="align-middle">{{item['aircraftid']}}</td>
+                {% endif %} 
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% include 'end.html' %}

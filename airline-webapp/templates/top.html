@@ -51,6 +51,29 @@
       </li>
       {% endif %}
 
+      
+        {% if session.logged_in %}
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownFlights" role="button" data-toggle="dropdown"
+            aria-haspopup="true" aria-expanded="false">
+            View/Manage Flights
+          </a>
+          <div class="dropdown-menu" aria-labelledby="navbarDropdownFlights">
+            <a class="dropdown-item" href="{{ url_for('list_flights') }}">List flights</a>
+            <a class="dropdown-item" href="{{ url_for('search_flights') }}">Flight search</a>
+            <a class="dropdown-item" href="{{ url_for('list_airport_flight_stats') }}">Airport Flight Stats</a>
+            {% if session['isadmin'] == True %}
+            <a class="dropdown-item" href="{{ url_for('add_flight') }}">Add Flight</a>
+
+            {% endif %}
+            <div class="dropdown-divider"></div>
+
+            <!-- <a class="dropdown-item" href="{{ url_for('list_consolidated_flights') }}">Flight Details (Advanced)</a> -->
+          </div>
+        </li>
+        {% endif %}
+
+
       <li class="nav-item">
         <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
       </li>

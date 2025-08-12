@@ -1,0 +1,56 @@
+{% include 'top.html' %}
+<div class="content">
+    <div class="container my-4">
+
+        <h2 class="title"> Add Flight </h2>
+
+        <form class="needs-validation" method="POST" action="{{url_for('add_flight')}}" novalidate>
+
+            <div class="form-group">
+                <label for="flightid">Flight ID:</label>
+                <input type="text" class="form-control" id="flightid" name="flightid" placeholder="Enter flight ID here" required>
+                <div class="invalid-feedback">Please enter a flight ID.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="flightnumber">Flight Number:</label>
+                <input type="text" class="form-control" id="flightnumber" name="flightnumber" placeholder="Enter flight number here" required>
+                <div class="invalid-feedback">Please enter a flight number.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="departureairportid">Departure Airport ID:</label>
+                <input type="text" class="form-control" id="departureairportid" name="departureairportid" placeholder="Enter departure airport ID here" required>
+                <div class="invalid-feedback">Please enter a departure airport ID.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="arrivalairportid">Arrival Airport ID:</label>
+                <input type="text" class="form-control" id="arrivalairportid" name="arrivalairportid" placeholder="Enter arrival airport ID here" required>
+                <div class="invalid-feedback">Please enter an arrival airport ID.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="departuretime">Departure Time:</label>
+                <input type="datetime-local" class="form-control" id="departuretime" name="departuretime" placeholder="Enter departure time" required>
+                <div class="invalid-feedback">Please enter a departure time.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="arrivaltime">Arrival Time:</label>
+                <input type="datetime-local" class="form-control" id="arrivaltime" name="arrivaltime" placeholder="Enter arrival time" required>
+                <div class="invalid-feedback">Please enter an arrival time.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="aircraftid">Aircraft ID:</label>
+                <input type="text" class="form-control" id="aircraftid" name="aircraftid" placeholder="Enter aircraft ID here" required>
+                <div class="invalid-feedback">Please enter an aircraft ID.</div>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Add</button>
+        </form>
+
+    </div>
+</div>
+{% include 'end.html' %}

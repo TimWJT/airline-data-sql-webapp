@@ -3,7 +3,8 @@
 from flask import *
 import database
 import configparser
-
+import pg8000
+# from flask_caching import Cache
 
 # appsetup
 
@@ -37,6 +38,12 @@ session['isadmin'] = False
 ###########################################################################################
 
 
+#####################################################
+##  Cache
+#####################################################
+
+# cache = Cache(app, config={'CACHE_TYPE': 'simple'})  # simple cache (in-memory)
+# cache.init_app(app)
 
 #####################################################
 ##  INDEX
@@ -78,7 +85,7 @@ def login():
             flash('There was an error logging you in')
             return redirect(url_for('login'))
 
-        # If it was successful, then we can log them in :)
+        # If it was successful login
         print(val[0])
         session['name'] = val[0]['firstname']
         session['userid'] = request.form['userid']
@@ -86,7 +93,7 @@ def login():
         session['isadmin'] = val[0]['isadmin']
         return redirect(url_for('index'))
     else:
-        # Else, they're just looking at the page :)
+        # Else, they're just looking at the page
         if('logged_in' in session and session['logged_in'] == True):
             return redirect(url_for('index'))
         return render_template('index.html', page=page)
@@ -471,3 +478,419 @@ def add_user():
                            session=session,
                            page=page,
                            userroles=database.list_userroles())
+
+
+###########################################################################################
+###########################################################################################
+####                                 Beginning of my code                              ####
+###########################################################################################
+###########################################################################################
+
+
+######
+## add flight
+######
+
+@app.route('/flights/add', methods=['POST', 'GET'])
+def add_flight():
+    """
+    Add a new Flight
+    """
+    # # Check if the user is logged in, if not: back to login.
+    if 'logged_in' not in session or not session['logged_in']:
+        return redirect(url_for('login'))
+    
+    # Need a check for isAdmin
+    if not session.get('isadmin'):
+        flash('You do not have the required permissions to add flights.')
+        return redirect(url_for('list_flights'))
+
+    page['title'] = 'Add Flight Details'
+
+    flightslist = None
+    print("request form is:")
+    newdict = {}
+    print(request.form)
+
+    # Check your incoming parameters
+    if request.method == 'POST':
+
+        # verify that all values are available:
+        if 'flightid' not in request.form:
+            # should be an exit condition
+            flash("Cannot add flight without a flight ID")
+            return redirect(url_for('add_flight'))
+        else:
+            newdict['flightid'] = request.form['flightid']
+            print("We have a value: ", newdict['flightid'])
+
+        if 'flightnumber' not in request.form:
+            newdict['flightnumber'] = 'Empty flight number'
+        else:
+            newdict['flightnumber'] = request.form['flightnumber']
+            print("We have a value: ", newdict['flightnumber'])
+
+        if 'departureairportid' not in request.form:
+            flash("Cannot add flight without a departure airport ID")
+            return redirect(url_for('add_flight'))
+        else:
+            newdict['departureairportid'] = request.form['departureairportid']
+            print("We have a value: ", newdict['departureairportid'])
+
+        if 'arrivalairportid' not in request.form:
+            flash("Cannot add flight without an arrival airport ID")
+            return redirect(url_for('add_flight'))
+        else:
+            newdict['arrivalairportid'] = request.form['arrivalairportid']
+            print("We have a value: ", newdict['arrivalairportid'])
+
+        if 'departuretime' not in request.form:
+            flash("Cannot add flight without a departure time")
+            return redirect(url_for('add_flight'))
+        else:
+            newdict['departuretime'] = request.form['departuretime']
+            print("We have a value: ", newdict['departuretime'])
+
+        if 'arrivaltime' not in request.form:
+            flash("Cannot add flight without an arrival time")
+            return redirect(url_for('add_flight'))
+        else:
+            newdict['arrivaltime'] = request.form['arrivaltime']
+            print("We have a value: ", newdict['arrivaltime'])
+
+        if 'aircraftid' not in request.form:
+            flash("Cannot add flight without an aircraft ID")
+            return redirect(url_for('add_flight'))
+        else:
+            newdict['aircraftid'] = request.form['aircraftid']
+            print("We have a value: ", newdict['aircraftid'])
+
+        print('Insert parameters are:')
+        print(newdict)
+
+        try:
+            database.add_flight_insert(newdict['flightid'], newdict['flightnumber'], newdict['departureairportid'], 
+            newdict['arrivalairportid'], newdict['departuretime'], newdict['arrivaltime'], newdict['aircraftid'])
+
+            print("Did it go wrong here?")
+            return redirect(url_for('list_flights'))
+    
+        except pg8000.dbapi.IntegrityError:
+            flash(f"An error occurred while adding the flight. Make sure the flightID does not already exist in database.")
+            return redirect(url_for('add_flight'))
+
+            
+    else:
+        return render_template('add_flight.html',
+                               session=session,
+                               page=page)
+
+
+
+########################
+#List All Flights
+########################
+# @cache.cached(timeout=300, key_prefix='flights_data') 
+
+@app.route('/flights')
+def list_flights():
+
+    # connect to the database and call the relevant function
+    flights_listdict = database.list_flights()
+
+    # Handle the null condition
+    if (flights_listdict is None):
+        # Create an empty list and show error message
+        flights_listdict = []
+        flash('Error, there are no rows in flights')
+    page['title'] = 'List Contents of Flights'
+    return render_template('list_flights.html', page=page, session=session, flights=flights_listdict)
+
+
+########################
+#List Single Flight#
+########################
+
+@app.route('/flights/<flightid>')
+def list_single_flight(flightid):
+
+
+    # connect to the database and call the relevant function
+    flights_listdict = None
+    flights_listdict = database.list_flights_equifilter("flightid", flightid)
+
+    # Handle the null condition
+    if (flights_listdict is None or len(flights_listdict) == 0):
+        # Create an empty list and show error message
+        flights_listdict = []
+        flash('Error, there are no rows in flights that match the attribute "flightid" for the value '+flightid)
+    page['title'] = 'List Single Flight by ID'
+    return render_template('list_flights.html', page=page, session=session, flights=flights_listdict)
+
+
+########################
+#List Consolidated Flights
+########################
+
+@app.route('/consolidated/flights')
+def list_consolidated_flights():
+
+    # connect to the database and call the relevant function
+    flights_consolidated_listdict = database.list_consolidated_flights()
+
+    # Handle the null condition
+    if (flights_consolidated_listdict is None):
+        # Create an empty list and show error message
+        flights_consolidated_listdict = []
+        flash('Error, there are no rows in consolidated flights')
+    page['title'] = 'List Contents of Consolidated Flights'
+    return render_template('list_consolidated_flights.html', page=page, session=session, flights=flights_consolidated_listdict)
+
+
+########################
+#Search Flights
+########################
+
+@app.route('/flights/search', methods=['POST', 'GET'])
+def search_flights():
+
+    if(request.method == 'POST'):
+
+        search = database.search_flights_customfilter(request.form['searchfield'], "~", request.form['searchterm'])
+        print(search)
+
+        flights_listdict = None
+
+        if search == None:
+            errortext = "Error with the database connection."
+            errortext += "Please check your terminal and make sure you updated your INI files."
+            flash(errortext)
+            return redirect(url_for('index'))
+
+        if search == None or len(search) < 1:
+            flash(f"No flights found for search: {request.form['searchfield']}, {request.form['searchterm']}")
+            return redirect(url_for('index'))
+        else:
+            flights_listdict = search
+            # Handle the null condition
+            if (flights_listdict is None or len(flights_listdict) == 0):
+                # Create an empty list and show error message
+                flights_listdict = []
+                flash('Error, there are no flights that match the search term '+request.form['searchterm'])
+            page['title'] = 'Flights Search Results'
+            return render_template('list_flights.html', page=page, session=session, flights=flights_listdict)
+
+    else:
+        return render_template('search_flights.html', page=page, session=session)
+
+
+########################
+#Delete Flight
+########################
+
+@app.route('/flights/delete/<flightid>')
+def delete_flight(flightid):
+    '''
+    Delete a flight
+    '''
+    # connect to the database and call the relevant function
+    resultval = database.delete_flight(flightid)
+
+    page['title'] = f'List flights after flight {flightid} has been deleted'
+    return redirect(url_for('list_flights'))
+
+########################
+#Update Flight#
+########################
+
+@app.route('/flights/update', methods=['POST', 'GET'])
+def update_flight():
+
+    if('logged_in' not in session or not session['logged_in']):
+        return redirect(url_for('login'))
+
+    page['title'] = 'Update Flight Details'
+
+    flightslist = None
+
+    print("request form is:")
+    newdict = {}
+    print(request.form)
+
+    validupdate = False
+
+    # Check incoming parameters
+    if(request.method == 'POST'):
+
+        if ('flightid' not in request.form):
+            flash("Cannot update without a flight ID")
+            return redirect(url_for('list_flights'))
+        else:
+            newdict['flightid'] = request.form['flightid']
+            print("Flight ID: ", newdict['flightid'])
+
+        # Correct field mapping: replacing 'origin' and 'destination' with the correct fields
+        if ('flightnumber' not in request.form):
+            newdict['flightnumber'] = None
+        else:
+            validupdate = True
+            newdict['flightnumber'] = request.form['flightnumber']
+            print("Flight Number: ", newdict['flightnumber'])
+
+        if ('departureairportid' not in request.form):
+            newdict['departureairportid'] = None
+        else:
+            validupdate = True
+            newdict['departureairportid'] = request.form['departureairportid']
+            print("Departure Airport ID: ", newdict['departureairportid'])
+
+        if ('arrivalairportid' not in request.form):
+            newdict['arrivalairportid'] = None
+        else:
+            validupdate = True
+            newdict['arrivalairportid'] = request.form['arrivalairportid']
+            print("Arrival Airport ID: ", newdict['arrivalairportid'])
+
+        if ('departuretime' not in request.form):
+            newdict['departuretime'] = None
+        else:
+            validupdate = True
+            newdict['departuretime'] = request.form['departuretime']
+            print("Departure Time: ", newdict['departuretime'])
+
+        if ('arrivaltime' not in request.form):
+            newdict['arrivaltime'] = None
+        else:
+            validupdate = True
+            newdict['arrivaltime'] = request.form['arrivaltime']
+            print("Arrival Time: ", newdict['arrivaltime'])
+
+        if ('aircraftid' not in request.form):
+            newdict['aircraftid'] = None
+        else:
+            validupdate = True
+            newdict['aircraftid'] = request.form['aircraftid']
+            print("Aircraft ID: ", newdict['aircraftid'])
+
+        print('Update dict is:')
+        print(newdict, validupdate)
+
+        if validupdate:
+            # Forward to the database to manage the update
+            flightslist = database.update_single_flight(
+                newdict['flightid'],
+                newdict['flightnumber'],
+                newdict['departureairportid'],
+                newdict['arrivalairportid'],
+                newdict['departuretime'],
+                newdict['arrivaltime'],
+                newdict['aircraftid']
+            )
+        else:
+            flash("No updated values for flight with flight ID")
+            return redirect(url_for('list_flights'))
+
+        return list_single_flight(newdict['flightid'])
+    else:
+        return redirect(url_for('list_flights'))
+
+ ######
+## Edit flight
+######
+@app.route('/flights/edit/<int:flightid>', methods=['POST', 'GET'])
+def edit_flight(flightid):
+    """
+    Edit a flight
+    """
+    # # Check if the user is logged in, if not: back to login.
+    if 'logged_in' not in session or not session['logged_in']:
+        return redirect(url_for('login'))
+
+    # Need a check for isAdmin
+
+    page['title'] = 'Edit flight details'
+
+    flights_listdict = None
+    flights_listdict = database.list_flights_equifilter("flightid", flightid)
+
+    # Handle the null condition
+    if flights_listdict is None or len(flights_listdict) == 0:
+        # Create an empty list and show error message
+        flights_listdict = []
+        flash(f'Error, no flight found with flightid {flightid}')
+        return redirect(url_for('list_flights'))
+
+    flight = flights_listdict[0]
+    newdict = {}
+    validupdate = False
+
+    # Check your incoming parameters
+    if request.method == 'POST':
+        # Verify that at least one value is available:
+        if 'flightid' not in request.form:
+            flash("Cannot update without a flightid")
+            return redirect(url_for('list_flights'))
+        else:
+            newdict['flightid'] = request.form['flightid']
+
+        # Map form fields to database fields (using correct field names)
+        if 'flightnumber' in request.form and request.form['flightnumber']:
+            validupdate = True
+            newdict['flightnumber'] = request.form['flightnumber']
+
+        if 'departureairportid' in request.form and request.form['departureairportid']:
+            validupdate = True
+            newdict['departureairportid'] = request.form['departureairportid']
+
+        if 'arrivalairportid' in request.form and request.form['arrivalairportid']:
+            validupdate = True
+            newdict['arrivalairportid'] = request.form['arrivalairportid']
+
+        if 'departuretime' in request.form and request.form['departuretime']:
+            validupdate = True
+            newdict['departuretime'] = request.form['departuretime']
+
+        if 'arrivaltime' in request.form and request.form['arrivaltime']:
+            validupdate = True
+            newdict['arrivaltime'] = request.form['arrivaltime']
+
+        if 'aircraftid' in request.form and request.form['aircraftid']:
+            validupdate = True
+            newdict['aircraftid'] = request.form['aircraftid']
+
+        print('Update dict is:')
+        print(newdict, validupdate)
+
+        if validupdate:
+            # Forward to the database to manage update
+            database.update_single_flight(newdict['flightid'], newdict['flightnumber'], newdict['departureairportid'], newdict['arrivalairportid'], 
+                newdict['departuretime'], 
+                newdict['arrivaltime'], 
+                newdict['aircraftid']
+            )
+            return redirect(url_for('list_single_flight', flightid=newdict['flightid']))
+        else:
+            # No updates
+            flash("No updated values for flight with flightid")
+            return redirect(url_for('list_flights'))
+    else:
+        # Assuming GET request, need to setup for this
+        return render_template('edit_flight.html',
+                               session=session,
+                               page=page,
+                               flight=flight)
+
+@app.route('/airport_flight_stats')
+def list_airport_flight_stats():
+
+    # Connect to the database and call the relevant function
+    airport_stats = database.list_airport_flight_stats()
+
+    # Handle the null condition
+    if (airport_stats is None):
+        # Create an empty list and show an error message
+        airport_stats = []
+        flash('Error, there are no rows in airport_flight_stats')
+    
+    page['title'] = 'Airport Flight Stats'
+    return render_template('list_airport_flight_stats.html', page=page, session=session, airports=airport_stats)

@@ -83,7 +83,7 @@ def dictfetchall(cursor,sqltext,params=[]):
             for row in returnres:
                 result.append({a:b for a,b in zip(cols, row)})
 
-    print("returning result: ",result)
+    # print("returning result: ",result)
     return result
 
 def dictfetchone(cursor,sqltext,params=None):
@@ -176,7 +176,7 @@ def list_users():
         returndict = dictfetchall(cur,sql)
 
         # report to the console what we recieved
-        print(returndict)
+        # print(returndict)
     except:
         # If there are any errors, we print something nice and return a null value
         import traceback
@@ -507,3 +507,337 @@ def delete_user(userid):
         cur.close()                     # Close the cursor
         conn.close()                    # Close the connection to the db
         raise
+
+###########################################################################################
+###########################################################################################
+####                                 Beginning of my code                              ####
+###########################################################################################
+###########################################################################################
+
+
+#######################
+#List All Flights
+########################
+
+def list_flights():
+    # Get the database connection and set up the cursor
+    conn = database_connect()
+    if(conn is None):
+        # If a connection cannot be established, send a Null object
+        return None
+    # Set up the rows as a dictionary
+    cur = conn.cursor()
+    returndict = None
+
+    try:
+        # Set-up our SQL query
+        sql = """SELECT *
+                 FROM flights
+                 ORDER BY flightid ASC"""  
+        
+        # Retrieve all the information we need from the query
+        returndict = dictfetchall(cur, sql)
+
+        # report to the console what we received
+        # print(returndict)
+    except:
+        # If there are any errors, we print something nice and return a null value
+        import traceback
+        # traceback.print_exc()
+        # print("Error Fetching from Database", sys.exc_info()[0])
+
+    cur.close()
+    conn.close()
+
+    # return our struct
+    return returndict
+
+
+########################
+#List Single Flight
+########################
+
+def list_flights_equifilter(attributename, filterval):
+    # Get the database connection and set up the cursor
+    conn = database_connect()
+    if(conn is None):
+        # If a connection cannot be established, send a Null object
+        return None
+    # Set up the rows as a dictionary
+    cur = conn.cursor()
+    val = None
+
+    try:
+        # Retrieve all the information we need from the query
+        sql = f"""SELECT *
+                    FROM flights
+                    WHERE {attributename} = %s """
+        val = dictfetchall(cur, sql, (filterval,))
+    except:
+        # If there are any errors, we print something nice and return a null value
+        import traceback
+        traceback.print_exc()
+        print("Error Fetching from Database: ", sys.exc_info()[0])
+
+    # Close our connections to prevent saturation
+    cur.close()
+    conn.close()
+
+    # return our struct
+    return val
+
+###########################
+# List Consolidated Flights
+###########################
+
+def list_consolidated_flights():
+    # Get the database connection and set up the cursor
+    conn = database_connect()
+    if(conn is None):
+        return None
+
+    cur = conn.cursor()
+    returndict = None
+
+    try:
+        # Set-up our SQL query
+        sql = """SELECT *
+                FROM flights
+                    JOIN aircrafts ON flights.aircraftid = aircrafts.aircraftid
+                    JOIN airports dep ON flights.departureairportid = dep.airportid
+                    JOIN airports arr ON flights.arrivalairportid = arr.airportid;"""
+        
+        # Retrieve all the information we need from the query
+        returndict = dictfetchall(cur, sql)
+
+        # report to the console what we received
+        print(returndict)
+    except:
+        # If there are any errors, print and return a null value
+        print("Error Fetching from Database", sys.exc_info()[0])
+
+    # Close our connections to prevent saturation
+    cur.close()
+    conn.close()
+
+    # return our struct
+    return returndict
+
+
+####################################
+##Search Flights by Customfilter
+####################################
+
+def search_flights_customfilter(attributename, filtertype, filterval):
+    # Get the database connection and set up the cursor
+    conn = database_connect()
+    if(conn is None):
+        return None
+
+    # Set up the rows as a dictionary
+    cur = conn.cursor()
+    val = None
+
+    numeric_attributes = ["flightid", "departureairportid", "arrivalairportid", "aircraftid"]
+
+    # arrange like filter
+    filtervalprefix = ""
+    filtervalsuffix = ""
+    if str.lower(filtertype) == "like":
+        filtervalprefix = "'%"
+        filtervalsuffix = "%'"
+        
+    try:
+        if attributename.lower() in numeric_attributes:
+            sql = f"""SELECT *
+                     FROM flights
+                     WHERE {attributename} = %s"""
+        else:
+            sql = f"""SELECT *
+                    FROM flights
+                    WHERE lower({attributename}) {filtertype} {filtervalprefix}lower(%s){filtervalsuffix} """
+
+        print_sql_string(sql, (filterval,))
+        val = dictfetchall(cur, sql, (filterval,))
+    except:
+        # If there are any errors, print and return a null value
+        import traceback
+        traceback.print_exc()
+        print("Error Fetching from Database: ", sys.exc_info()[0])
+
+    # Close our connections to prevent saturation
+    cur.close()
+    conn.close()
+
+    # return our struct
+    return val
+
+
+#####################################
+## Update single Flight
+#####################################
+
+def update_single_flight(flightid, flightnumber, departureairportid, arrivalairportid, departuretime, arrivaltime, aircraftid):
+    # Get the database connection and set up the cursor
+    conn = database_connect()
+    if(conn is None):
+        # If a connection cannot be established, return None
+        return None
+    cur = conn.cursor()
+    val = None
+
+    # Data validation checks are assumed to have been done in route processing
+
+    try:
+        setitems = ""
+        attcounter = 0
+        if flightnumber is not None:
+            setitems += "flightnumber = %s\n"
+            attcounter += 1
+        if departureairportid is not None:
+            if attcounter != 0:
+                setitems += ","
+            setitems += "departureairportid = %s\n"
+            attcounter += 1
+        if arrivalairportid is not None:
+            if attcounter != 0:
+                setitems += ","
+            setitems += "arrivalairportid = %s\n"
+            attcounter += 1
+        if departuretime is not None:
+            if attcounter != 0:
+                setitems += ","
+            setitems += "departuretime = %s\n"
+            attcounter += 1
+        if arrivaltime is not None:
+            if attcounter != 0:
+                setitems += ","
+            setitems += "arrivaltime = %s\n"
+            attcounter += 1
+        if aircraftid is not None:
+            if attcounter != 0:
+                setitems += ","
+            setitems += "aircraftid = %s\n"
+            attcounter += 1
+        
+        sql = f"""UPDATE flights
+                    SET {setitems}
+                    WHERE flightid = {flightid};"""
+        print_sql_string(sql, (flightnumber, departureairportid, arrivalairportid, departuretime, arrivaltime, aircraftid))
+        val = dictfetchone(cur, sql, (flightnumber, departureairportid, arrivalairportid, departuretime, arrivaltime, aircraftid))
+        conn.commit()
+        
+    except Exception as e:
+        # If there are any errors, print and return a null value
+        print(f"Error updating flight: {e}")
+        conn.rollback()
+
+    # Close connections to prevent saturation
+    cur.close()
+    conn.close()
+
+    # return the result
+    return val
+
+##  Delete Flight
+##  Delete Flight
+###     delete_flight(flightid)
+def delete_flight(flightid):
+    conn = database_connect()
+    if conn is None:
+        return None
+    cur = conn.cursor()
+    try:
+        # Delete tickets associated with the flight
+        sql_delete_tickets = """
+        DELETE FROM tickets
+        WHERE flightid = %s;
+        """
+        cur.execute(sql_delete_tickets, (flightid,))
+        conn.commit()  # Commit the transaction
+
+        # Delete flight
+        sql_delete_flight = """
+        DELETE FROM flights
+        WHERE flightid = %s;
+        """
+        cur.execute(sql_delete_flight, (flightid,))
+        conn.commit()  # Commit the transaction
+
+    except Exception as e:
+        conn.rollback()
+        raise e  # Raise the exception so the calling function can handle it
+
+    finally:
+        cur.close()  # Close the cursor
+        conn.close()  # Close the connection to the db
+
+
+def list_airport_flight_stats():
+    # Get the database connection and set up the cursor
+    conn = database_connect()
+    if(conn is None):
+        # If a connection cannot be established, return None
+        return None
+    cur = conn.cursor()
+    returndict = None
+
+    try:
+        # Set-up our SQL query
+        sql = """SELECT departureairportid, COUNT(*) as count
+                 FROM flights 
+                 GROUP BY departureairportid
+                 ORDER BY departureairportid ASC;"""
+        
+        # Retrieve all the information we need from the query
+        returndict = dictfetchall(cur, sql)
+
+        # Report to the console what we received
+        print(returndict)
+    except:
+        # If there are any errors, print a message and return None
+        print("Error Fetching from Database", sys.exc_info()[0])
+
+    # Close our connections to prevent saturation
+    cur.close()
+    conn.close()
+
+    # return our struct
+    return returndict
+##  Insert / Add
+
+def add_flight_insert(flightid, flightnumber, departureairportid, arrivalairportid, departuretime, arrivaltime, aircraftid):
+    """
+    Add a new Flight 
+    """
+    # Data validation checks are assumed to have been done in route processing
+
+    conn = database_connect()
+    if(conn is None):
+        return None
+    cur = conn.cursor()
+    sql = """
+        INSERT INTO Flights(flightid, flightnumber, departureairportid, arrivalairportid, departuretime, arrivaltime, aircraftid)
+        VALUES (%s, %s, %s, %s, %s, %s, %s);
+        """
+    print_sql_string(sql, (flightid, flightnumber, departureairportid, arrivalairportid, departuretime, arrivaltime, aircraftid))
+    try:
+        # Try executing the SQL and get from the database
+
+        cur.execute(sql, (flightid, flightnumber, departureairportid, arrivalairportid, departuretime, arrivaltime, aircraftid))
+
+        # r = cur.fetchone()
+        r = []
+        conn.commit()                   # Commit the transaction
+        print("return val is:")
+        print(r)
+        cur.close()                     # Close the cursor
+        conn.close()                    # Close the connection to the db
+        return r
+    except:
+        # If there were any errors, return a NULL row printing an error to the debug
+        print("Unexpected error adding a flight:", sys.exc_info()[0])
+        cur.close()                     # Close the cursor
+        conn.close()                    # Close the connection to the db
+        raise
+

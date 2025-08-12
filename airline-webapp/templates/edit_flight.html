@@ -1,0 +1,56 @@
+{% include 'top.html' %}
+<div class="content">
+    <div class="container my-4">
+
+        <h2 class="title"> Update Flight </h2>
+
+        <form class="needs-validation" method="POST" action="{{url_for('update_flight')}}" novalidate>
+
+            <div class="form-group">
+                <label for="flightid">Flight ID:</label>
+                <input type="text" class="form-control" id="flightid" name="flightid" value="{{flight.get('flightid', '')}}" required readonly>
+                <div class="invalid-feedback">Flight ID cannot be changed.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="flightnumber">Flight Number:</label>
+                <input type="text" class="form-control" id="flightnumber" name="flightnumber" value="{{flight.get('flightnumber', '')}}" required>
+                <div class="invalid-feedback">Please enter a flight number.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="departureairportid">Departure Airport ID:</label>
+                <input type="text" class="form-control" id="departureairportid" name="departureairportid" value="{{flight.get('departureairportid', '')}}" placeholder="Enter departure airport ID" required>
+                <div class="invalid-feedback">Please enter a departure airport ID.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="arrivalairportid">Arrival Airport ID:</label>
+                <input type="text" class="form-control" id="arrivalairportid" name="arrivalairportid" value="{{flight.get('arrivalairportid', '')}}" placeholder="Enter arrival airport ID" required>
+                <div class="invalid-feedback">Please enter an arrival airport ID.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="departuretime">Departure Time:</label>
+                <input type="datetime-local" class="form-control" id="departuretime" name="departuretime" value="{{flight.get('departuretime', '')}}" placeholder="Enter departure time" required>
+                <div class="invalid-feedback">Please enter a departure time.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="arrivaltime">Arrival Time:</label>
+                <input type="datetime-local" class="form-control" id="arrivaltime" name="arrivaltime" value="{{flight.get('arrivaltime', '')}}" placeholder="Enter arrival time" required>
+                <div class="invalid-feedback">Please enter an arrival time.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="aircraftid">Aircraft ID:</label>
+                <input type="text" class="form-control" id="aircraftid" name="aircraftid" value="{{flight.get('aircraftid', '')}}" placeholder="Enter aircraft ID" required>
+                <div class="invalid-feedback">Please enter an aircraft ID.</div>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Update</button>
+        </form>
+
+    </div>
+</div>
+{% include 'end.html' %}
